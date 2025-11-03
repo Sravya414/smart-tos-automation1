@@ -187,6 +187,7 @@ export abstract class BasePage {
     const monthName = monthNames[now.getMonth()];
     const dayCell = this.page.getByLabel(new RegExp(`${monthName}\\s+${day}\\s*,`, 'i')).getByText(day).first();
     await dayCell.click();
+    await this.page.waitForTimeout(2000);
     await this.page.getByRole('button', { name: /^set$/i }).click();
   }
 

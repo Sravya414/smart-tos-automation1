@@ -339,6 +339,20 @@ export const expectedChargesData: ChargeTableData[] = [
     igst: 0,
     total: 1180
   },
+   {
+    hsnSacCode: '998399',
+    chargeCode: 'ADM CHG',
+    chargeName: 'IMPORT ADMIN CHARGE',
+    printName: '-',
+    chargeDescription: 'Import Admin Charge',
+    chargeAmount: 2000,
+    discountPercent: 0,
+    discountedAmount: 0,
+    cgst: 180,
+    sgst: 180,
+    igst: 0,
+    total: 2360
+  },
   {
     hsnSacCode: '996719',
     chargeCode: 'SEALCUT',

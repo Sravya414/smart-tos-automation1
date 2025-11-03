@@ -117,18 +117,19 @@ export class TallyPage extends BasePage {
     await this.page.getByRole('checkbox', { name: /select item/i }).check();
 
     // Seal Cut Date
-    const sealCutTextbox = this.page.locator('#sealCutDate').getByRole('textbox', { name: /enter date/i });
+    const sealCutTextbox = this.page.locator('#sealCutDate').getByRole('textbox', { name: /select/i });
     await this.clickElement(sealCutTextbox);
     await this.pickCurrentMonthDayAndSet(data.day);
 
     // Start Time
-    const startTimeTextbox = this.page.locator('#startTime').getByRole('textbox', { name: /enter date/i });
+    const startTimeTextbox = this.page.locator('#startTime').getByRole('textbox', { name: /select/i });
     await this.clickElement(startTimeTextbox);
     await this.pickCurrentMonthDayAndSet(data.day);
 
     // End Time
-    const endTimeTextbox = this.page.locator('#endTime').getByRole('textbox', { name: /enter date/i });
+    const endTimeTextbox = this.page.locator('#endTime').getByRole('textbox', { name: /select/i });
     await this.clickElement(endTimeTextbox);
+    await this.page.waitForLoadState('networkidle');
     await this.pickCurrentMonthDayAndSet(data.day);
 
     // Numeric fields

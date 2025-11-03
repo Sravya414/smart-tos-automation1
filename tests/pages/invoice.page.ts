@@ -181,7 +181,8 @@ export class InvoicePage extends BasePage {
    * Start creating a new invoice
    */
   async startNewInvoice(): Promise<void> {
-    await this.clickElement(this.newButton);
+    await this.clickElement(this.page.getByRole('button', { name: 'Create Invoice' }));
+    await this.clickElement(this.page.getByText('Regular Invoice'));
     await this.page.waitForLoadState('networkidle');
   }
 
@@ -276,7 +277,7 @@ export class InvoicePage extends BasePage {
    * Fill invoice form with provided data
    * @param invoiceData - Invoice details to fill
    */
-  async fillInvoiceForm(invoiceData: Partial<InvoiceTestData>): Promise<void> {
+  async fillInvoiceForm(invoiceData: Partial<InvoiceTestData>, containerNumber?: string): Promise<void> {
     // Document Details Section
     if (invoiceData.docType) {
       await this.selectDocumentType(invoiceData.docType);
@@ -285,6 +286,10 @@ export class InvoicePage extends BasePage {
     if (invoiceData.docNumber) {
       await this.searchAndSelectDocument(invoiceData.docNumber);
     }
+
+    if (containerNumber) {
+        await this.selectFromAntdNzSelectNoBackdrop('Select Container Number', containerNumber, 10000);
+      }
 
     // Billing Date first
     if (invoiceData.billingDate) {
@@ -392,9 +397,10 @@ export class InvoicePage extends BasePage {
    */
   async createInvoice(
     invoiceData: Partial<InvoiceTestData>,
-    expectedChargesOverride?: ChargeTableData[]
+    expectedChargesOverride?: ChargeTableData[],
+    containerNumber?: string
   ): Promise<void> {
-    await this.initiateInvoice(invoiceData);
+    await this.initiateInvoice(invoiceData, containerNumber);
     // Verify charges table before saving
     await this.verifyChargesTable(
       expectedChargesTableHeaders,
@@ -405,10 +411,10 @@ export class InvoicePage extends BasePage {
     await this.page.waitForTimeout(2000);
   }
 
-  async initiateInvoice(invoiceData: Partial<InvoiceTestData>): Promise<void> {
+  async initiateInvoice(invoiceData: Partial<InvoiceTestData>, containerNumber?: string): Promise<void> {
     await this.navigateToInvoicePage();
     await this.startNewInvoice();
-    await this.fillInvoiceForm(invoiceData);
+    await this.fillInvoiceForm(invoiceData, containerNumber);
     await this.clickElement(this.fetchChargesButton);
     await this.page.waitForLoadState('networkidle');
     await this.showChargesTable();

@@ -168,7 +168,7 @@ test.describe.serial('Container Operations - Parameterized Tests', () => {
             });
             await test.step(`[${scenario.id}] Create invoice for container ${containerData.containerNumber}`, async () => {
                 const expectedChargesOverride = getExpectedChargesForScenarioId(scenario.id);
-                await invoicePage.createInvoice(invoiceData, expectedChargesOverride);
+                await invoicePage.createInvoice(invoiceData, expectedChargesOverride, containerData.containerNumber);
             });
 
             // Add any additional test steps or assertions specific to the scenario
