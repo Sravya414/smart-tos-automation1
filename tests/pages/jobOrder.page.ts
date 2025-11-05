@@ -70,12 +70,24 @@ export class JobOrderPage extends BasePage {
         return this.page.getByText(/successfully\s*created\s*the\s*job/i);
     }
 
+    private get containerDetailsTab(): Locator {
+        return this.page.getByText('Container Details');
+    }
+
+    private get trailerNoTextbox(): Locator {
+        return this.page.getByRole('textbox', { name: /enter\s*trailer\s*no/i });
+    }
+
     private get destuffDeliveryOption(): Locator {
         return this.page.getByRole('listitem').filter({ hasText: /destuff\s*delivery/i });
     }
 
     private get truckOption(): Locator {
         return this.page.getByText(/truck/i);
+    }
+
+    private get loadedDeliveryOption(): Locator {
+        return this.page.getByRole('listitem').filter({ hasText: /loaded\s*delivery/i });
     }
 
     // ========== Navigation Methods ==========
@@ -99,6 +111,59 @@ export class JobOrderPage extends BasePage {
      */
     async selectDestuffDelivery(): Promise<void> {
         await this.clickElement(this.destuffDeliveryOption);
+    }
+
+    /**
+     * Select job type as Loaded Delivery
+     */
+    async selectLoadedDelivery(): Promise<void> {
+        await this.clickElement(this.loadedDeliveryOption);
+    }
+
+    async openExpiryDatePicker(): Promise<void> {
+        await this.clickElement(
+            this.page.locator('#expiryDate').getByRole('textbox', { name: /select\s*date/i })
+        );
+    }
+
+    async setExpiryDatePlusDays(days: number): Promise<void> {
+        const d = new Date();
+        d.setDate(d.getDate() + days);
+        const dayStr = d.getDate().toString();
+        await this.pickCurrentMonthDayAndSet(dayStr);
+    }
+
+    async fillTransporterSearch(searchText: string): Promise<void> {
+        await this.fillSearchbox(/Transporter\s*\*/i, searchText, false);
+        const overlay = this.page.locator('.cdk-overlay-container').last();
+        await overlay.waitFor({ state: 'visible', timeout: 5000 }).catch(() => {});
+        const escaped = searchText.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const exact = new RegExp(`^\\s*${escaped}\\s*$`, 'i');
+        const option = overlay.getByText(exact).first().or(this.page.getByText(exact).first());
+        await this.clickElement(option);
+    }
+
+    /**
+     * Add a document to the Job Order by IGM number using the 'Search document' field
+     */
+    async addDocumentByIgmNumber(igmNumber: string): Promise<void> {
+        await this.fillSearchbox(/Search\s*document/i, igmNumber, false);
+        await this.page.waitForTimeout(2000);
+
+        // Prefer selecting the full IGM number; fallback to suffix if needed
+        const escaped = igmNumber.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const resultFull = this.page.getByText(new RegExp(`^\\s*${escaped}\\s*$`));
+        const parts = igmNumber.split('/');
+        const suffix = parts.length >= 3 ? `/${parts[1]}/${parts[2]}` : '';
+        const resultSuffix = suffix ? this.page.getByText(suffix) : null;
+        if (await resultFull.first().isVisible().catch(() => false)) {
+            await resultFull.first().click();
+        } else if (resultSuffix && await resultSuffix.first().isVisible().catch(() => false)) {
+            await resultSuffix.first().click();
+        }
+        await this.page.waitForTimeout(2000);
+        await this.clickElement(this.addItemButton);
+        await this.page.waitForTimeout(2000);
     }
 
     /**
@@ -225,6 +290,38 @@ export class JobOrderPage extends BasePage {
         await expect(this.successMessage).toBeVisible();
     }
 
+    async openContainerDetails(): Promise<void> {
+        await this.clickElement(this.containerDetailsTab);
+    }
+
+    async setTrailerNumber(trailerNo: string): Promise<void> {
+        
+        // First try to find the trailer input
+        const trailerInput = this.page.getByRole('textbox', { name: 'Enter Trailer No' });
+        await this.page.waitForTimeout(3000);
+        
+        // Now fill the input with retry
+        await this.fillInput('Enter Trailer No', trailerNo);
+        await this.page.waitForTimeout(1000);
+        
+    }
+
+    async saveAndConfirm(): Promise<void> {
+        await this.clickElement(this.saveButton);
+        // await this.clickElement(this.saveButton);
+        await expect(this.successMessage).toBeVisible();
+        await this.page.waitForTimeout(2000);
+    }
+
+    async openFactoryDelivery(): Promise<void> {
+        await this.clickElement(this.page.getByText('Factory Delivery').first());
+    }
+
+    async markAsCompleted(): Promise<void> {
+        await this.clickElement(this.page.locator('.mat-mdc-menu-trigger').first());
+        await this.clickElement(this.page.getByRole('menuitem', { name: /Mark as Completed/i }));
+    }
+
     /**
      * Creates a new Destuff Delivery job order
      * @param orderData - The test data for creating the job order
@@ -255,5 +352,17 @@ export class JobOrderPage extends BasePage {
         await this.page.getByText(orderData.itemNumber).click();
         await this.addItemButton.click();
         await this.page.waitForTimeout(2000);
+    }
+
+    /**
+     * Navigate to Operations > Job Orders > Import using collapsed menu pattern
+     */
+    async navigateToJobOrdersImport(): Promise<void> {
+        await this.navigateCollapsedMenu({
+            sectionText: 'Operations',
+            sectionNth: 3,
+            buttonText: 'Job Orders',
+            linkText: 'Import',
+        });
     }
 }

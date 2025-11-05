@@ -18,6 +18,7 @@ import { InvoicePage } from '../pages/invoice.page';
 import { JobOrderPage } from '../pages/jobOrder.page';
 import { ContainerPage } from '../pages/container.page';
 import { containerTestScenarios, getTestScenarios } from '../testdata/containerScenarios.testdata';
+import { GateOutPage } from '../pages/gateOut.page';
 // Test tags
 const TEST_TAGS = {
     SMOKE: '@smoke',
@@ -38,6 +39,7 @@ test.describe.serial('Container Operations - Parameterized Tests', () => {
     let invoicePage: InvoicePage;
     let jobOrderPage: JobOrderPage;
     let tallyPage: TallyPage;
+    let gateOutPage: GateOutPage;
 
     test.beforeEach(async ({ page }) => {
         // Initialize page objects
@@ -47,6 +49,7 @@ test.describe.serial('Container Operations - Parameterized Tests', () => {
         invoicePage = new InvoicePage(page);
         jobOrderPage = new JobOrderPage(page);
         tallyPage = new TallyPage(page);
+        gateOutPage = new GateOutPage(page);
 
         // Login before each test
         await page.goto(loginUrl);
@@ -77,12 +80,14 @@ test.describe.serial('Container Operations - Parameterized Tests', () => {
 
             });
 
+            const trailerData = getPomTrailerData();
+
             // 2. Add new container
             await test.step(`[${scenario.id}] Add container ${containerData.containerNumber}`, async () => {
                 await containerPage.navigateToGateIn();
                 await containerPage.setGateInMode('Loaded Container');
                 // Fill trailer details
-                await containerPage.fillTrailerDetails(getPomTrailerData());
+                await containerPage.fillTrailerDetails(trailerData);
                 await containerPage.fillContainerDetails(containerData);
                 console.log("Container Number ====>>>>", containerData.containerNumber);
                 await containerPage.submitGateInForm();
@@ -160,7 +165,34 @@ test.describe.serial('Container Operations - Parameterized Tests', () => {
                 }
             });
             
-            // 4. Create invoice with combined IGM number format
+            
+            if (scenario.loadedDelivery) {
+                await test.step(`[${scenario.id}] Navigate to Job Orders (Import) and Loaded Delivery`, async () => {
+                    // Ensure container's delivery mode is set to Loaded Delivery via Inventory before creating JO
+                    await containerPage.updateDeliveryModeViaInventory(containerData.containerNumber, 'Loaded Delivery');
+                    await jobOrderPage.navigateToJobOrdersImport();
+                    await jobOrderPage.startNewJobOrder();
+                    await jobOrderPage.selectLoadedDelivery();
+                    await jobOrderPage.openExpiryDatePicker();
+                    const expiryDays = scenario.loadedDelivery?.expiryOffsetDays ?? 5;
+                    const transporter = scenario.loadedDelivery?.transporter ?? 'ACTIVE TEST';
+                    await jobOrderPage.setExpiryDatePlusDays(expiryDays);
+                    await jobOrderPage.fillTransporterSearch(transporter);
+                    const igmItemNumber = `${itemFilingData.igmDetails.igmNo}/${itemFilingData.igmDetails.itemNo}/${itemFilingData.igmDetails.subItemNo}`;
+                    await jobOrderPage.addDocumentByIgmNumber(igmItemNumber);
+                    await jobOrderPage.openContainerDetails();
+                    await jobOrderPage.setTrailerNumber(trailerData.trailerNo);
+                    await jobOrderPage.saveAndConfirm();
+                    await jobOrderPage.openFactoryDelivery();
+                    await jobOrderPage.markAsCompleted();
+                });
+
+                await test.step(`[${scenario.id}] Gate Out container by trailer`, async () => {
+                    await gateOutPage.navigateToGateOutContainer();
+                    await gateOutPage.gateOutByTrailer(trailerData.trailerNo);
+                });
+            }
+            // 5. Create invoice with combined IGM number format
             const combinedIgmNumber = `${itemFilingData.igmDetails.igmNo}/${itemFilingData.igmDetails.itemNo}/${itemFilingData.igmDetails.subItemNo}`;
             const invoiceData = getPomInvoiceData({
                 ...scenario.invoiceOverrides,

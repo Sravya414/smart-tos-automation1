@@ -51,4 +51,26 @@ export class GateOutPage extends BasePage {
     await this.fillInput('Driver Name', data.driverName);
     await this.fillInput('Driver License No', data.driverLicenseNo);
   }
+
+  /**
+   * Click Save and confirm Gate-Out, then wait for success toast
+   */
+  async saveAndConfirmGateOut(): Promise<void> {
+    await this.clickElement(this.page.getByRole('button', { name: 'Save' }));
+    await this.page.getByText(/Gate-Out Confirmation/i).first().waitFor({ state: 'visible', timeout: 10000 });
+    await this.clickElement(this.page.getByRole('button', { name: /Confirm/i }));
+    await this.waitForToastByText('Gate Out was successful');
+  }
+
+  /**
+   * Minimal flow that matches the provided script: search by Trailer No and complete Gate-Out
+   */
+  async gateOutByTrailer(trailerNo: string): Promise<void> {
+    const searchbox = this.page.getByRole('searchbox', { name: /Trailer No \*/i });
+    await this.clickElement(searchbox);
+    await searchbox.fill(trailerNo);
+    const exact = new RegExp(`^\\s*${trailerNo.replace(/[.*+?^${}()|[\\]\\]/g, '\\$&')}\\s*$`, 'i');
+    await this.clickElement(this.page.getByText(exact).first());
+    await this.saveAndConfirmGateOut();
+  }
 }

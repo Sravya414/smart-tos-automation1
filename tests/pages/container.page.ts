@@ -339,6 +339,56 @@ export class ContainerPage extends BasePage {
   }
 
   /**
+   * Navigate to Inventory > Container list (collapsed sidebar)
+   */
+  async openInventoryContainersList(): Promise<void> {
+    await this.clickElement(
+      this.page
+        .locator('app-sidebar-new-collapsed div')
+        .filter({ hasText: 'Inventory' })
+        .nth(3)
+    );
+    await this.clickElement(this.page.getByRole('link', { name: 'Container' }));
+    await this.page.waitForLoadState('networkidle');
+    
+  }
+
+  /**
+   * Search a container by number in the list and open edit via row actions
+   */
+  async searchAndOpenEdit(containerNumber: string): Promise<void> {
+    const search = this.page.getByRole('textbox', { name: 'Search Container Number' });
+    await this.clickElement(search);
+    await search.fill(containerNumber);
+    await this.page.waitForTimeout(3000);
+    await search.press('Enter');
+    await this.page.waitForTimeout(3000);
+    await this.clickElement(this.page.getByText(containerNumber));
+    await this.page.waitForTimeout(3000);
+    await this.clickElement(this.page.getByRole('grid').getByRole('button'));
+    await this.clickElement(this.page.getByRole('menuitem', { name: 'Edit' }));
+  }
+
+  /**
+   * Change delivery mode on edit form and save
+   */
+  async changeDeliveryModeAndSave(mode: string): Promise<void> {
+    await this.clickElement(this.page.locator('#deliveryMode').getByRole('textbox'));
+    await this.clickElement(this.page.getByText(mode));
+    await this.clickElement(this.updateButton);
+    await this.waitForToastByText('Container has been updated');
+  }
+
+  /**
+   * Full flow: open Inventory list, find container, edit and update delivery mode
+   */
+  async updateDeliveryModeViaInventory(containerNumber: string, mode: string): Promise<void> {
+    await this.openInventoryContainersList();
+    await this.searchAndOpenEdit(containerNumber);
+    await this.changeDeliveryModeAndSave(mode);
+  }
+
+  /**
    * Select a container from the global search overlay (no additional actions).
    */
   async selectContainerFromGlobalSearch(containerNumber: string): Promise<void> {

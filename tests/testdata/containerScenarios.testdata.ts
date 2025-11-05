@@ -22,6 +22,10 @@ export interface ContainerScenario {
   };
   itemFilingOverrides?: Partial<ItemFilingData>;
   invoiceOverrides?: Partial<InvoiceTestData>;
+  loadedDelivery?: {
+    expiryOffsetDays: number;
+    transporter: string;
+  };
   tallyImport?: {
     day: string;
     examinationPct: string;
@@ -77,7 +81,7 @@ export const containerTestScenarios: ContainerScenario[] = [
       itemDetails: {
         packageType: 'Pallet',
         grossWeight: 23,
-        saidToContainQuantity: 10
+        saidToContainQuantity: 10,
       },
       accountHolderDetails: {
         cha: 'EMU LINES PVT LTD'
@@ -215,7 +219,7 @@ export const containerTestScenarios: ContainerScenario[] = [
       hazardous: true,
       imdgClass: 'Class 3',
       unNo: '1202',
-      deliveryMode: 'Destuff Delivery',
+      deliveryMode: 'Loaded Delivery',
       condition: 'Sound',
       vessel: 'APL GWANGYANG',
       shippingLine: 'EMIRATES SHIPPING AGENCIES',
@@ -230,6 +234,10 @@ export const containerTestScenarios: ContainerScenario[] = [
       eirDate: getTodaysDay(),
       scanType: 'F',
       importType: 'Import'
+    },
+    loadedDelivery: {
+      expiryOffsetDays: 5,
+      transporter: 'ACTIVE TEST'
     },
     itemFilingOverrides: {
       igmDetails: {
@@ -246,7 +254,8 @@ export const containerTestScenarios: ContainerScenario[] = [
         grossWeight: 19,
         saidToContainQuantity: 12,
         examinationType: 'Seal Cut and Examination',
-        examinationPercentage: 20
+        examinationPercentage: 20,
+        importType: "FCL",
       },
       accountHolderDetails: {
         cha: 'NARENDRA FORWARDERS PVT LTD (CHEMBUR)'
